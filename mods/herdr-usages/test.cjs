@@ -31,3 +31,4 @@ try{
  assert.equal(fallback(snap,{time:Date.now()+10000,rows:values}).rows[0].used,50);
 }finally{fs.rmSync(dir,{recursive:true,force:true})}
 console.log('20 assertions passed');
+if(process.argv.includes('--herdr'))require('./test-herdr.cjs');

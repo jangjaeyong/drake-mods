@@ -65,7 +65,7 @@ export default class Usage extends View{
    return box;
   };
   return v_flex().size_full().bg(t.background).p(12).gap(10)
-   .child(pair().child(txt("Usages  1.1",t.foreground,15)).child(h_flex().id("usage-refresh").px(8).py(5).rounded(5).bg(t.selected)
+   .child(pair().child(txt("Usages  1.2",t.foreground,15)).child(h_flex().id("usage-refresh").px(8).py(5).rounded(5).bg(t.selected)
     .hover(s=>s.bg(t.hover)).on_click((_,cx)=>this.refresh(cx)).child(txt(this.busy?"조회 중…":"새로고침",t.foreground))))
    .child(txt(this.failed?"수집기 실행 실패 · Node 경로 확인":"로컬 계정   /   60초마다 확인   /   PC 시간",this.failed?colors[2]:t.muted,11))
    .child(v_flex().id("usage-scroll").flex_1().min_h(0).w_full().gap(10).overflow_y_scrollbar()

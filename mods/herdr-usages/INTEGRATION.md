@@ -16,13 +16,13 @@
 ```markdown
 ### Herdr Desktop
 
-[Usages](mods/herdr-usages/README.md) adds a quota sidebar for Claude Code, Codex and Antigravity. Open Herdr Desktop, then run `node mods/herdr-usages/setup.cjs install` from the repository root. Use `update` for an existing installation. Windows tested. macOS experimental.
+[Usages](mods/herdr-usages/README.md) adds a quota sidebar for Claude Code, Codex and Antigravity. In v1.2 the Agents list follows pane renames. Open Herdr Desktop, then run `node mods/herdr-usages/setup.cjs install` from the repository root. Use `update` for an existing installation. Windows tested. macOS experimental.
 ```
 
 ```markdown
 ### Herdr 데스크톱
 
-[Usages](mods/herdr-usages/README.md)는 Claude Code, Codex, Antigravity의 남은 한도와 초기화 시각을 우측 패널에 표시합니다. Herdr를 켜고 저장소 루트에서 `node mods/herdr-usages/setup.cjs install`을 실행하세요. 기존 사용자는 `install` 대신 `update`를 사용하세요. [한국어 설치 가이드](mods/herdr-usages/GUIDE.ko.md)
+[Usages](mods/herdr-usages/README.md)는 Claude Code, Codex, Antigravity의 남은 한도와 초기화 시각을 우측 패널에 표시합니다. v1.2부터 터미널 패널 이름이 Agents에도 반영됩니다. Herdr를 켜고 저장소 루트에서 `node mods/herdr-usages/setup.cjs install`을 실행하세요. 기존 사용자는 `install` 대신 `update`를 사용하세요. [한국어 설치 가이드](mods/herdr-usages/GUIDE.ko.md)
 ```
 
 ## 소스와 설치된 파일
@@ -30,10 +30,12 @@
 | 소스 | 역할 |
 | --- | --- |
 | setup.cjs | main 레이아웃과 sheet-tabs 복제, 버튼 추가, 설치 검사, 업데이트 및 복구 |
+| side.cjs | 설치된 sheet-side 복제 및 agents.js의 제목 표시 변경 |
 | main.js | Herdr GPUI 패널. 설치 시 NODE_PATH와 HELPER_PATH를 해당 컴퓨터의 경로로 치환 |
 | mod.json, chart.svg | 패널 설정과 아이콘 |
 | collector.cjs | Claude, Codex, Antigravity를 병렬 조회해 사용률과 초기화 시각을 정규화 |
 | test.cjs | 응답 변환, 모델별 한도 중복 처리, 보조 기록 선택 등 20개 검사 |
+| test-herdr.cjs | 임시 프로필에서 실제 Herdr 검사와 설치 수명 주기, Agents 행 표시 및 클릭 검증 |
 | *.cmd | Windows에서 setup.cjs를 호출하는 실행 파일 |
 
 기본 설치 기준점은 `~/.config/herdr-app/`입니다. HERDR_APP_HOME이 있으면 그 경로를 따릅니다.
@@ -42,10 +44,17 @@
 | --- | --- |
 | layouts/drake-usages.json | 사용자가 전환할 수 있는 레이아웃 |
 | mods/drake-tabs/ | 기본 탭의 개인용 복사본과 경고 표시 |
+| mods/drake-side/ | Agents 블록에 사용하는 개인용 사이드바 복사본 |
 | mods/drake-usages/ | 실행 경로를 주입한 패널 코드와 아이콘 |
 | data/drake-usages/ | 수집기, paths.json, installed.json, usage.json, 설치 및 업데이트 백업 |
 
 저장소에는 패키지의 원본 소스와 문서를 관리하세요. 설치된 사본에 들어가는 절대 경로, 로컬 사용량 기록, Claude 설정 및 상태줄 백업은 컴퓨터에 남겨 둡니다. Windows와 macOS의 경로는 설치 시 각 기기에서 결정됩니다.
+
+## Agents 이름과 업데이트
+
+Herdr 0.1.21의 `sheet-pane/main.js`는 `pane.name`을 먼저 표시합니다. `drake-side`도 목록을 그릴 때마다 `panes()`를 한 번 읽습니다. `pane.terminal`과 `agent.address`의 전체 문자열을 비교하고 패널 ID도 확인합니다. 예를 들어 `t1`과 `remote/t1`은 서로 다른 터미널입니다. 이름이 비어 있으면 기존 자동 제목 계산을 그대로 사용합니다. 하위 에이전트는 터미널 주소로 연결합니다.
+
+설치기는 `drake-usages` 레이아웃의 Agents 블록만 교체합니다. v1.0이나 v1.1에서 올릴 때는 기존 파일과 레이아웃, 설치 기록을 `data/drake-usages/backup-v1.2`에 보관합니다. 같은 버전의 업데이트를 반복해도 이 백업은 유지됩니다. 기본 모드 구조가 달라지거나 기존 설치와 무관한 `drake-side`가 있으면 업데이트를 중단합니다.
 
 ## 수집 방식과 호환성
 
@@ -57,9 +66,9 @@
 
 ## 배포 전 확인
 
-1. node test.cjs를 실행하고 압축 해제한 신규 폴더에서도 같은 결과인지 확인합니다.
-2. 새 설치와 기존 설치 업데이트를 구분해 확인합니다. Files와 Changes가 그대로 작동하고 Usages를 켜고 끌 수 있어야 합니다.
+1. `node test.cjs`로 파서를 검사합니다. Herdr가 설치된 기기에서는 `node test.cjs --herdr`로 실제 기본 모드와 레이아웃을 임시 폴더에 복제해 검사합니다. 이때 설치기의 `--offline` 옵션으로 현재 창의 레이아웃 전환을 막습니다. 필요하면 `HERDR_APP_HOME`과 `HERDR_EXE`를 지정하세요.
+2. 새 설치와 기존 설치 업데이트를 구분해 확인합니다. Files와 Changes가 그대로 작동하고 Usages를 켜고 끌 수 있어야 합니다. 같은 탭의 패널 두 개를 각각 Rename한 뒤 이름 변경, 해제와 클릭 대상도 확인합니다.
 3. 각 CLI 원본 화면과 사용률, 잔여량, 초기화 시각을 대조합니다. Claude가 응답하지 않을 때 이전 값이 최신 값처럼 표시되지 않는지 확인합니다.
 4. 업데이트 복구와 제거를 각각 시험합니다. 배포 ZIP에 설치된 설정, 사용량 파일, 개인 백업이 포함되지 않았는지 확인합니다.
 
-v1.1 검증 범위는 Windows Herdr Desktop 0.1.21의 초기 렌더링, 테스트 폴더에서의 업데이트·복구, Claude Code 2.1.346 직접 조회입니다. Codex와 Antigravity는 기존 수집 로직을 유지했으나 v1.1 테스트 환경에서는 실시간 재조회에 실패했습니다. macOS 실행 검증은 남아 있습니다.
+v1.2는 Windows Herdr Desktop 0.1.21에서 임시 프로필을 사용해 설치, 업데이트, 복구, 제거와 네이티브 모드 검사를 통과했습니다. 이름 변경과 클릭은 실제 복제본의 AgentList에 테스트 데이터를 제공해 검증했습니다. macOS 실기기와 실제 창에서의 상호작용은 별도 확인이 필요합니다.

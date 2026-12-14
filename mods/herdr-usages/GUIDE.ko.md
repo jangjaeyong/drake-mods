@@ -1,4 +1,4 @@
-# Herdr Usages 1.1 설치와 사용법
+# Herdr Usages 1.2 설치와 사용법
 
 [첫 화면](README.md) · [저장소 통합](INTEGRATION.md)
 
@@ -16,18 +16,18 @@ Herdr Desktop의 기본 `main` 레이아웃을 복제하고 상단 탭과 우측
 
 ZIP을 저장소의 `mods` 폴더에 풀고 생성된 `herdr-usages` 폴더로 들어갑니다. 예를 들어 `D:\workspace\ai\drake-mods\mods\herdr-usages`입니다. 설치 대상은 현재 사용자 계정입니다.
 
-### v1.0을 이미 쓰는 경우
+### v1.0 또는 v1.1을 이미 쓰는 경우
 
 1. **Update.cmd**를 더블클릭합니다. 기존 설치를 먼저 제거하면 백업을 만들 수 없습니다.
-2. 콘솔에서 `Usages 1.1 updated`를 확인합니다.
-3. Herdr의 **Usages 1.1 → 새로고침**을 누릅니다. 화면이 바뀌지 않으면 기본 main 레이아웃으로 전환했다가 drake-usages로 돌아갑니다.
+2. 콘솔에서 `Usages 1.2 updated`를 확인합니다.
+3. Herdr의 **Usages 1.2 → 새로고침**을 누릅니다. 화면이 바뀌지 않으면 기본 main 레이아웃으로 전환했다가 drake-usages로 돌아갑니다.
 4. Claude 카드에 **CLI 직접 조회**가 뜨는지 확인합니다. Claude가 작업하지 않는 동안에도 조회합니다.
 
-업데이트는 수집기, 패널 코드, CLI 경로 설정 세 파일을 교체합니다. 기존 탭과 레이아웃, Claude 상태줄은 그대로 유지합니다.
+업데이트는 수집기, 패널 코드, CLI 경로 설정을 갱신합니다. 설치된 `sheet-side`를 `drake-side`로 복제하고 `drake-usages` 레이아웃의 Agents 블록만 복제본에 연결합니다. 기존 탭, 패널 배치, Claude 상태줄, Herdr 기본 모드는 유지됩니다. 다시 업데이트하면 `drake-side`를 새로 만들므로 직접 편집한 사본은 미리 보관하세요.
 
 ### 처음 설치하는 경우
 
-1. **Install.cmd**를 더블클릭합니다. 두 모드의 검사 결과와 `Usages 1.1 installed`를 확인합니다.
+1. **Install.cmd**를 더블클릭합니다. 세 모드의 검사 결과와 `Usages 1.2 installed`를 확인합니다.
 2. 자동으로 바뀌지 않으면 레이아웃 메뉴에서 `drake-usages`를 선택합니다. Windows 기본 단축키 Ctrl+Shift+L로 순환할 수도 있습니다.
 3. Files와 Changes 옆에 생긴 Usages를 엽니다. 창 폭이 좁으면 아이콘만 표시될 수 있습니다.
 
@@ -53,9 +53,17 @@ export HERDR_EXE="/Applications/Herdr.app/Contents/MacOS/herdr-app"
 node setup.cjs install
 ```
 
-새 터미널에서 업데이트하거나 제거할 때도 필요한 경우 같은 환경변수를 지정합니다. macOS 신규 설치는 Claude 상태줄에 보조 구문을 추가하지 않습니다. 이 설치 경로는 실기기 확인 전입니다.
+기존 설치는 `node setup.cjs update`로 갱신합니다. 새 터미널에서 업데이트하거나 제거할 때도 필요한 경우 같은 환경변수를 지정합니다. macOS 신규 설치는 Claude 상태줄에 보조 구문을 추가하지 않습니다. 이 설치 경로는 실기기 확인 전입니다.
 
 ## 4. 패널 읽는 법
+
+### Agents에서 패널 이름 확인
+
+1. `drake-usages` 레이아웃에서 같은 탭의 두 Claude Code 패널을 각각 **Rename**으로 `결제 API`, `결제 테스트`로 이름 붙입니다.
+2. 왼쪽 Agents에서 이름을 클릭해 해당 패널에 포커스가 가는지 확인합니다. Pinned, Needs you, Done, Working, Idle과 공간별 정렬에 모두 적용됩니다. Idle이 접혀 있으면 펼치세요. 사이드바가 좁을 때는 아이콘에 마우스를 올리면 이름이 보입니다.
+3. 이름을 변경하거나 비워 저장합니다. 변경한 이름은 즉시 반영되고, 비우면 기존 자동 표시로 돌아갑니다. 사용량 새로고침 주기와 무관합니다.
+
+### Usages 카드
 
 | 화면 | 의미 | 대조하는 방법 |
 | --- | --- | --- |
@@ -77,7 +85,9 @@ node setup.cjs install
 | 증상 | 확인할 사항 |
 | --- | --- |
 | 이미 설치되었다는 메시지 | 기존 설치라면 Update.cmd를 사용합니다. 이름이 충돌하면 임의 삭제 전에 해당 레이아웃과 폴더를 확인합니다. |
-| Unsupported layout 또는 Unsupported Herdr version | 설치기가 기대한 main과 sheet-tabs 구조가 다릅니다. 기본 레이아웃을 사용하고 Herdr 버전과 설치 로그를 확인합니다. |
+| Unsupported layout 또는 Unsupported Herdr version | 설치 로그에서 레이아웃, sheet-tabs, sheet-side의 호환성을 확인합니다. v1.2는 Herdr 0.1.21 구조를 기준으로 합니다. |
+| Name conflict | 별도의 drake-side가 이미 있으면 덮어쓰지 않습니다. 기존 사본의 용도와 참조 레이아웃을 확인하세요. |
+| Rename이 보이지 않음 | drake-usages 레이아웃인지, 패널의 Rename을 사용했는지 확인합니다. Agents에는 상태를 보고하는 터미널만 나타납니다. |
 | Usages 버튼이 보이지 않음 | drake-usages 레이아웃을 선택하고 창 폭을 넓힙니다. |
 | Claude 수치가 오래됐거나 Fable이 없음 | 새로고침 후 직접 조회 표시와 /usage를 대조합니다. CLI 버전이나 계정 응답에 따라 Fable 값이 빠질 수 있습니다. |
 | 특정 서비스만 조회 실패 | 해당 CLI 로그인과 paths.json의 실행 파일 경로를 확인합니다. Node 버전 관리 도구로 런타임을 바꾼 경우 설치 폴더에서 업데이트를 다시 실행합니다. |
@@ -100,6 +110,6 @@ node "$HOME/.config/herdr-app/data/drake-usages/collector.cjs"
 ## 6. 복구와 제거
 
 - **잠시 끄기** — main 레이아웃으로 전환합니다. 모드 파일은 남습니다.
-- **업데이트 되돌리기** — Rollback.cmd 또는 `node setup.cjs rollback`을 실행합니다. backup-v1에 있는 첫 업데이트 직전의 세 파일을 복원합니다. 여러 번 업데이트해도 백업은 매번 바뀌지 않습니다. 신규 설치 직후에는 백업이 없습니다.
+- **업데이트 되돌리기** — Rollback.cmd 또는 `node setup.cjs rollback`을 실행합니다. `data/drake-usages/backup-v1.2`에서 v1.2로 올리기 직전의 패널, 수집기, 경로 설정과 설치 기록을 복원합니다. Agents는 다시 sheet-side를 사용하고 drake-side는 제거됩니다. 이후 변경한 레이아웃 배치는 유지됩니다. 복구가 끝나면 해당 백업을 지우고 이전 `backup-v1`은 유지합니다. v1.2를 새로 설치한 경우에는 이전 버전 백업이 없습니다.
 - **완전 제거** — 개인적으로 수정한 파일을 따로 보관한 뒤 Herdr를 켜고 Uninstall.cmd 또는 `node setup.cjs remove`를 실행합니다. 전용 레이아웃과 모드, 데이터 폴더, 백업, 설치기가 추가한 상태줄 구문과 보조 파일이 제거됩니다.
 - **제거 시 레이아웃 전환 실패** — main을 먼저 선택하고 Herdr를 닫은 뒤 압축 해제 폴더에서 `node setup.cjs remove --offline`을 실행합니다. 이 옵션은 실행 중인 앱에 레이아웃 전환 요청을 보내는 단계를 생략합니다.

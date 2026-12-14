@@ -86,7 +86,7 @@ function readCodex(exe){
     if(msg.id===1&&msg.error)return stop();
    }
   });
-  send({id:1,method:'initialize',params:{clientInfo:{name:'herdr_usages',version:'1.0.0'}}});
+  send({id:1,method:'initialize',params:{clientInfo:{name:'herdr_usages',version:'1.2.0'}}});
  });
 }
 async function collect(){

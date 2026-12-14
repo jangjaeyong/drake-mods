@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),p=require('node:path'),os=require('node:os'),cp=require('node:child_process');
+const {cloneSide,patch}=require('./side.cjs');
 const read=f=>fs.readFileSync(f,'utf8'),json=f=>JSON.parse(read(f).replace(/^\uFEFF/,'')),write=(f,s)=>fs.writeFileSync(f,s);
 const home=os.homedir(),local=p.join(home,'AppData','Local');
 const app=process.env.HERDR_APP_HOME||p.join(home,'.config','herdr-app');
@@ -9,7 +10,14 @@ const exe=process.env.HERDR_EXE||(win?p.join(local,'Programs','herdr-app','herdr
 const claude=process.env.CLAUDE_CONFIG_DIR||p.join(home,'.claude');
 const status=p.join(claude,'statusline.sh'),snapshot=p.join(claude,'drake-usage.json');
 const layout=p.join(app,'layouts','drake-usages.json'),tabs=p.join(app,'mods','drake-tabs'),panel=p.join(app,'mods','drake-usages'),data=p.join(app,'data','drake-usages');
-const paths=[layout,tabs,panel,data];
+const side=p.join(app,'mods','drake-side'),manifest=p.join(data,'installed.json');
+const legacyPaths=[layout,tabs,panel,data],paths=[layout,tabs,panel,side,data];
+const find=(o,id)=>o.id===id?o:(o.children||[]).map(c=>find(c,id)).find(Boolean);
+function agentsBlock(l,expected){
+ const block=find(l,'agents')?.content;
+ assert(block?.mod===expected&&block.props?.part==='agents','Unsupported layout: expected '+expected+' Agents block');
+ return block;
+}
 const start='# BEGIN herdr-drake-usage',end='# END herdr-drake-usage';
 const hook=[
  start,
@@ -30,9 +38,16 @@ function switchTo(name){
  if(r.status!==0)console.log('Select '+name+' from the layout menu in Herdr (Ctrl+Shift+L to cycle).');
  return r.status===0;
 }
-function patch(s,a,b){
- assert(s.split(a).length===2,'Unsupported Herdr version: '+a);
- return s.replace(a,()=>b);
+function check(dir){
+ const r=run(['check',dir]);
+ assert(r.status===0,r.error?.message||r.stderr||r.stdout||'Herdr check failed');
+ console.log(r.stdout.trim());
+}
+function installation(file){
+ const state=json(file);
+ const expected=state.version==='1.2'?paths:legacyPaths;
+ assert(state.id==='drake-usages-v1'&&JSON.stringify(state.paths)===JSON.stringify(expected),'Unexpected installation. No changes made.');
+ return state;
 }
 function which(n){
  if(!win)return (process.env.PATH||'').split(':').filter(p.isAbsolute).map(d=>p.join(d,n)).find(f=>{try{fs.accessSync(f,fs.constants.X_OK);return true}catch{return false}});
@@ -54,39 +69,100 @@ function renderPanel(){
  return read(p.join(__dirname,'main.js')).replace('NODE_PATH',()=>JSON.stringify(process.execPath)).replace('HELPER_PATH',()=>JSON.stringify(p.join(data,'collector.cjs')));
 }
 function update(rollback){
- const state=json(p.join(data,'installed.json'));
- assert(state.id==='drake-usages-v1'&&JSON.stringify(paths)===JSON.stringify(state.paths),'Unexpected installation. No changes made.');
- const backup=p.join(data,'backup-v1');
- const files=[p.join(data,'paths.json'),p.join(data,'collector.cjs'),p.join(panel,'main.js')];
- const original=files.map(read);
- const next=rollback?files.map(f=>read(p.join(backup,p.basename(f)))):[
-  JSON.stringify({...json(files[0]),claude:json(files[0]).claude||getClaude()},null,2),
-  read(p.join(__dirname,'collector.cjs')),renderPanel()];
- const stage=fs.mkdtempSync(p.join(os.tmpdir(),'herdr-usage-'));
- function swap(f,s){
-  const tmp=f+'.'+process.pid+'.tmp';
-  write(tmp,s);fs.renameSync(tmp,f);
+ const state=installation(manifest),current=state.version==='1.2';
+ const upgrade=!current&&!rollback;
+ const backup=p.join(data,rollback&&!current?'backup-v1':'backup-v1.2');
+ const config=p.join(data,'paths.json'),collector=p.join(data,'collector.cjs'),main=p.join(panel,'main.js');
+ const files=[config,collector,main];
+ if(upgrade){
+  assert(!fs.existsSync(side),'Name conflict: drake-side already exists.');
+  assert(!fs.existsSync(backup),'Existing backup-v1.2 found. Check the previous update.');
+ }
+ if(rollback)assert(fs.existsSync(backup),'No update backup for this version.');
+ const saved=f=>p.join(backup,p.basename(f));
+ const next=new Map();
+ if(rollback){
+  for(const f of files)next.set(f,read(saved(f)));
+  if(current){
+   const previous=installation(saved(manifest));
+   assert(previous.version!=='1.2','Unexpected backup version');
+   const l=json(layout);
+   agentsBlock(l,'drake-side').mod='sheet-side';
+   // Keep layout adjustments made since the upgrade.
+   next.set(layout,JSON.stringify(l)===JSON.stringify(json(saved(layout)))?read(saved(layout)):JSON.stringify(l,null,2));
+   next.set(manifest,read(saved(manifest)));
+  }
+ }else{
+  const cfg=json(config);
+  next.set(config,JSON.stringify({...cfg,claude:cfg.claude||getClaude()},null,2));
+  next.set(collector,read(p.join(__dirname,'collector.cjs')));
+  next.set(main,renderPanel());
+  const l=json(layout);
+  const block=agentsBlock(l,current?'drake-side':'sheet-side');
+  if(upgrade){
+   block.mod='drake-side';
+   next.set(layout,JSON.stringify(l,null,2));
+   next.set(manifest,JSON.stringify({...state,version:'1.2',paths}));
+  }
+ }
+ // Stage on the installation volume so directory renames also work on Windows.
+ const originals=new Map([...next.keys()].map(f=>[f,read(f)]));
+ const stage=fs.mkdtempSync(p.join(data,'.update-'));
+ let keepStage=false;
+ const stagedPanel=p.join(stage,'drake-usages'),stagedSide=p.join(stage,'drake-side');
+ const undo=[];
+ function move(from,to){
+  fs.renameSync(from,to);
+  undo.push(()=>fs.renameSync(to,from));
+ }
+ function swap(file,contents){
+  const tmp=p.join(stage,'swap.tmp');
+  write(tmp,contents);
+  fs.renameSync(tmp,file);
  }
  try{
-  for(const f of ['mod.json','chart.svg'])fs.copyFileSync(p.join(panel,f),p.join(stage,f));
-  write(p.join(stage,'main.js'),next[2]);
-  const check=run(['check',stage]);
-  assert(check.status===0,check.stderr||'Herdr validation failed');
-  console.log(check.stdout.trim());
-  if(!rollback&&!fs.existsSync(backup)){
-   fs.mkdirSync(backup);
-   files.forEach((f,i)=>write(p.join(backup,p.basename(f)),original[i]));
+  fs.mkdirSync(stagedPanel);
+  for(const f of ['mod.json','chart.svg'])fs.copyFileSync(p.join(panel,f),p.join(stagedPanel,f));
+  write(p.join(stagedPanel,'main.js'),next.get(main));
+  check(stagedPanel);
+  if(!rollback){
+   cloneSide(app,stagedSide);
+   check(stagedSide);
   }
-  let done=0;
-  try{for(const f of files){swap(f,next[done]);done++}}
-  catch(e){while(done){done--;swap(files[done],original[done])}throw e}
- }finally{fs.rmSync(stage,{recursive:true,force:true})}
- console.log(rollback?'Restored previous version.':'Usages 1.1 updated. Open Usages and refresh.');
+  for(const [f,s] of originals)assert(read(f)===s,'File changed during validation: '+f);
+  if(upgrade){
+   const snapshotDir=p.join(stage,'previous');
+   fs.mkdirSync(snapshotDir);
+   for(const [f,s] of originals)write(p.join(snapshotDir,p.basename(f)),s);
+   move(snapshotDir,backup);
+  }
+  if(!rollback){
+   if(current)move(side,p.join(stage,'old-side'));
+   move(stagedSide,side);
+  }
+  for(const [f,s] of next){
+   swap(f,s);
+   undo.push(()=>swap(f,originals.get(f)));
+  }
+  if(rollback&&current){
+   move(side,p.join(stage,'old-side'));
+   move(backup,p.join(stage,'restored'));
+  }
+ }catch(e){
+  for(const restore of undo.reverse()){
+   try{restore()}catch(err){
+    keepStage=true;
+    console.error('Recovery incomplete. Check '+stage,err.message);
+   }
+  }
+  throw e;
+ }finally{if(!keepStage)fs.rmSync(stage,{recursive:true,force:true})}
+ console.log(rollback?'Restored previous version.':'Usages 1.2 updated. Open Usages and refresh.');
 }
 function install(){
- assert(paths.every(f=>!fs.existsSync(f)),'Already installed or name conflict. Check drake-usages / drake-tabs first.');
+ assert(paths.every(f=>!fs.existsSync(f)),'Already installed or name conflict. Check drake-usages / drake-tabs / drake-side first.');
  const base=p.join(app,'mods','sheet-tabs'),l=json(p.join(app,'layouts','main.json'));
- const find=(o,id)=>o.id===id?o:(o.children||[]).map(c=>find(c,id)).find(Boolean);
+ agentsBlock(l,'sheet-side').mod='drake-side';
  const tab=find(l,'tabs'),body=find(l,'panel-body');
  assert(tab?.content.mod==='sheet-tabs'&&body?.children.some(c=>c.id==='changes'),'Unsupported layout');
  tab.content.mod='drake-tabs';
@@ -118,27 +194,26 @@ function install(){
  const created=[];
  try{
   fs.mkdirSync(p.dirname(data),{recursive:true});
-  for(const d of [data,panel,tabs]){fs.mkdirSync(d);created.push(d)}
+  for(const d of [data,panel,tabs,side]){fs.mkdirSync(d);created.push(d)}
+  cloneSide(app,side);
   fs.cpSync(base,tabs,{recursive:true});
   write(p.join(tabs,'main.js'),js);
   for(const f of ['mod.json','chart.svg'])fs.copyFileSync(p.join(__dirname,f),p.join(panel,f));
   fs.copyFileSync(p.join(__dirname,'collector.cjs'),p.join(data,'collector.cjs'));
   write(p.join(data,'paths.json'),JSON.stringify(cfg,null,2));
   write(p.join(panel,'main.js'),renderPanel());
-  for(const d of [panel,tabs]){
-   const r=run(['check',d]);assert(r.status===0,r.stderr||'Herdr check failed');console.log(r.stdout.trim());
-  }
+  for(const d of [panel,tabs,side])check(d);
   if(after)write(p.join(data,'statusline.sh.backup'),before);
-  write(p.join(data,'installed.json'),JSON.stringify({id:'drake-usages-v1',hook:!!after,paths,status}));
+  write(manifest,JSON.stringify({id:'drake-usages-v1',version:'1.2',hook:!!after,paths,status}));
   fs.writeFileSync(layout,JSON.stringify(l,null,2),{flag:'wx'});created.push(layout);
   if(after){assert(read(status)===before,'Claude script changed');write(status+'.drake-tmp',after);fs.renameSync(status+'.drake-tmp',status)}
  }catch(e){for(const f of created.reverse())fs.rmSync(f,{recursive:true,force:true});throw e}
- console.log('Usages 1.1 installed. Optional status line fallback: '+!!after);
+ console.log('Usages 1.2 installed. Optional status line fallback: '+!!after);
  if(!process.argv.includes('--offline'))switchTo('drake-usages');
 }
 function uninstall(){
- const state=json(p.join(data,'installed.json'));
- assert(state.id==='drake-usages-v1'&&JSON.stringify(paths)===JSON.stringify(state.paths)&&state.status===status,'Path mismatch');
+ const state=installation(manifest);
+ assert(state.status===status,'Path mismatch');
  if(!process.argv.includes('--offline')&&!switchTo('main'))throw Error('Close Herdr and run node setup.cjs remove --offline after selecting main.');
  if(state.hook){
   const s=read(status);
@@ -146,7 +221,7 @@ function uninstall(){
   assert(!read(status).includes(end),'Review Claude hook before removal');
   fs.rmSync(snapshot,{force:true});
  }
- for(const f of paths)fs.rmSync(f,{recursive:true,force:true});
+ for(const f of state.paths)fs.rmSync(f,{recursive:true,force:true});
  console.log('Removed drake-usages.');
 }
 try{
