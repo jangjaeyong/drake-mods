@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
+const {setTimeout:delay}=require('node:timers/promises');
 const dir=__dirname, cfg=()=>JSON.parse(fs.readFileSync(path.join(dir,'paths.json'),'utf8'));
 function row(label,p,reset){
  if(typeof p!=='number'||!Number.isFinite(p)||p<0||p>100)return null;
@@ -22,13 +23,13 @@ function claude(data){
  }
  return [...windows.values()];
 }
-function directClaude(exe){
+function directClaude(exe,timeout=15000){
  return new Promise((resolve,reject)=>{
   const id='herdr-usage';
   const args=['-p','--safe-mode','--input-format','stream-json','--output-format','stream-json','--verbose','--no-session-persistence'];
   const env={...process.env,CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1'};
   delete env.CLAUDECODE;
-  const child=cp.execFile(exe,args,{cwd:dir,env,windowsHide:true,timeout:15000,maxBuffer:2097152},(err,out)=>{
+  const child=cp.execFile(exe,args,{cwd:dir,env,windowsHide:true,timeout,maxBuffer:2097152},(err,out)=>{
    for(const line of out.split('\n')){
     let msg;try{msg=JSON.parse(line)}catch{continue}
     const r=msg?.response;
@@ -50,6 +51,17 @@ function fallback(file,last){
  }catch{}
  if(snap&&(!last?.time||snap.time>last.time))return snap;
  return {...last,source:'cache',error:true};
+}
+async function collectClaude(c,last,query=directClaude,wait=delay){
+ // Leave two seconds of the panel's 24s timeout for startup and saving the result.
+ const deadline=performance.now()+22000;
+ try{return await query(c.claude,15000)}catch{}
+ await wait(2000);
+ const remaining=Math.floor(deadline-performance.now());
+ if(remaining>0){
+  try{return await query(c.claude,Math.min(15000,remaining))}catch{}
+ }
+ return fallback(c.claudeData,last);
 }
 process.env.PATH=path.dirname(process.execPath)+path.delimiter+(process.env.PATH||'');
 function codex(data){
@@ -97,7 +109,7 @@ async function collect(){
   try{
    let rows,time=Date.now(),model='';
    if(name==='Claude'){
-    try{result.Claude=await directClaude(c.claude)}catch{result.Claude=fallback(c.claudeData,last.Claude)}
+    result.Claude=await collectClaude(c,last.Claude);
     return;
    }else if(name==='Codex')rows=codex(await readCodex(c.codex));
    else{
@@ -113,4 +125,4 @@ async function collect(){
  console.log(JSON.stringify(result));
 }
 if(require.main===module)collect().catch(()=>process.exitCode=1);
-module.exports={claude,codex,agy,directClaude,fallback};
+module.exports={claude,codex,agy,directClaude,collectClaude,fallback};

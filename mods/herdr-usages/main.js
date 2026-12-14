@@ -49,7 +49,10 @@ export default class Usage extends View{
    const box=v_flex().w_full().flex_none().rounded(9).bg(t.surface).p(12).gap(7)
     .child(pair().child(txt(name,t.foreground,15)).child(txt(d.time?clock(d.time):"—",t.muted,11)))
     .child(txt(sub,t.muted,11));
-   if(!d.rows?.length)return box.child(txt(this.busy?"조회 중…":hint,t.muted));
+   if(!d.rows?.length){
+    const retry=name==="Claude"&&d.error;
+    return box.child(txt(this.busy?"조회 중…":retry?"잠시 후 다시 시도해 주세요":hint,t.muted));
+   }
    if(old)box.child(txt(d.source==="statusline"?"직접 조회 실패 · 상태줄 기록":"이전 기록 · 최신 값 확인 필요",colors[1],11));
    else if(name==="Claude"&&d.source==="direct")box.child(txt("CLI 직접 조회",colors[0],11));
    for(const r of d.rows){

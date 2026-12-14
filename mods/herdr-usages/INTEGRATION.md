@@ -6,7 +6,7 @@
 
 1. ZIP의 최상위 `herdr-usages/` 폴더를 저장소의 `mods/` 아래에 복사합니다. 이미 폴더가 있으면 변경점을 비교한 뒤 병합합니다.
 2. 루트 README의 English와 한국어 섹션에 아래 소개문을 각각 추가합니다. 기존 Claude Code 설치 표와 별도 섹션으로 두면 설치 명령을 혼동하지 않습니다.
-3. 저장소 루트에서 `node mods/herdr-usages/test.cjs`로 파서 테스트를 실행합니다. 이 테스트에는 로그인이나 네트워크가 필요 없습니다.
+3. 저장소 루트에서 `node mods/herdr-usages/test.cjs`로 파서와 Claude 재시도 테스트를 실행합니다. 이 테스트에는 로그인이나 네트워크가 필요 없습니다.
 4. 설치된 사용자는 `node mods/herdr-usages/setup.cjs update`로 반영합니다. 신규 사용자는 마지막 인자를 `install`로 바꿉니다. Git으로 소스를 갱신해도 이미 설치된 사본은 자동으로 바뀌지 않습니다.
 
 현재 패키지는 Claude Code의 /plugin install이나 /reload-plugins로 로드되지 않습니다. 마켓플레이스 목록은 수정할 필요가 없습니다.
@@ -34,7 +34,7 @@
 | main.js | Herdr GPUI 패널. 설치 시 NODE_PATH와 HELPER_PATH를 해당 컴퓨터의 경로로 치환 |
 | mod.json, chart.svg | 패널 설정과 아이콘 |
 | collector.cjs | Claude, Codex, Antigravity를 병렬 조회해 사용률과 초기화 시각을 정규화 |
-| test.cjs | 응답 변환, 모델별 한도 중복 처리, 보조 기록 선택 등 20개 검사 |
+| test.cjs | 응답 변환, 모델별 한도 중복 처리, Claude 재시도 횟수, 보조 기록 선택, 기록 없음과 사용량 0% 구분 |
 | test-herdr.cjs | 임시 프로필에서 실제 Herdr 검사와 설치 수명 주기, Agents 행 표시 및 클릭 검증 |
 | *.cmd | Windows에서 setup.cjs를 호출하는 실행 파일 |
 
@@ -59,7 +59,7 @@ Herdr 0.1.21의 `sheet-pane/main.js`는 `pane.name`을 먼저 표시합니다. `
 ## 수집 방식과 호환성
 
 - Claude Code에 safe-mode와 세션 기록 비활성화를 적용하고 stream-json의 get_usage 제어 요청을 보냅니다. 모델에 대화 프롬프트를 보내지 않습니다. rate_limits에서 five_hour와 seven_day를, model_scoped에서 Fable 등 모델별 값을 읽습니다. 이 내부 인터페이스는 CLI 업데이트로 달라질 수 있습니다.
-- 직접 조회 실패 시 상태줄 보조 파일과 캐시 중 더 최근 기록을 표시합니다. Windows의 호환 상태줄에서만 신규 설치 시 보조 구문을 추가합니다. macOS에서는 기본적으로 마지막 캐시만 사용할 수 있습니다.
+- Claude 직접 조회가 실패하거나 한도 값이 비어 있으면 2초 후 한 번 재시도합니다. 두 요청과 대기 시간은 패널 제한 24초 중 최대 22초를 사용합니다. 두 번 모두 실패하면 상태줄 보조 파일과 캐시 중 더 최근 기록을 표시합니다. 기록이 없으면 다음 자동 갱신 또는 수동 새로고침 때 다시 시도합니다. Windows의 호환 상태줄에서만 신규 설치 시 보조 구문을 추가합니다. macOS에서는 기본적으로 마지막 캐시만 사용할 수 있습니다.
 - Codex는 app-server의 account/rateLimits/read를 사용합니다. Antigravity는 agy usage --json의 그룹별 remaining_fraction을 사용률로 변환합니다.
 - 인증은 각 CLI가 처리합니다. 이 모드는 인증 파일을 직접 읽지 않으며 별도 서버를 운영하지 않습니다. CLI 자체는 서비스에 접속합니다.
 - 현재 표시되는 패널 번호와 모델 이름은 고정 문구입니다. 공개 배포 전에 main.js의 section 호출부를 확인하세요. 경로 또는 이름을 바꿀 때는 설치 ID, 업데이트 검사, 제거 경로가 함께 맞아야 합니다.
