@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 const {setTimeout:delay}=require('node:timers/promises');
+const home=require('node:os').homedir(),claudeMaxAge=5*60*1000;
 const dir=__dirname, cfg=()=>JSON.parse(fs.readFileSync(path.join(dir,'paths.json'),'utf8'));
 // Only non-interactive usage queries run here. Never launch a shell or a PTY.
 const background={cwd:dir,windowsHide:true,shell:false};
@@ -12,10 +13,16 @@ function row(label,p,reset){
 function claude(data){
  const limits=data?.rate_limits||{}, windows=new Map();
  function add(label,v){
-  const x=row(label,v?.utilization??v?.used_percentage??v?.utilization_precise,v?.resets_at);
+  const x=row(label,v?.utilization??v?.used_percentage??v?.percent??v?.utilization_precise??v?.percent_precise,v?.resets_at);
   if(!x)return;
   if(x.reset)x.reset=Math.round(x.reset/1000)*1000;
   windows.set(label.toLowerCase(),x);
+ }
+ for(const v of Array.isArray(limits.limits)?limits.limits:[]){
+  if(v?.kind==='session')add('5h',v);
+  if(v?.kind==='weekly_all')add('7d',v);
+  const model=v?.scope?.model?.display_name;
+  if(v?.kind==='weekly_scoped'&&typeof model==='string'&&model.trim())add(model.trim()+' · 7d',v);
  }
  add('5h',limits.five_hour);
  add('7d',limits.seven_day);
@@ -37,7 +44,7 @@ function directClaude(exe,timeout=15000){
     const r=msg?.response;
     if(msg?.type!=='control_response'||r?.request_id!==id||r.subtype!=='success')continue;
     const rows=claude(r.response);
-    if(rows.some(x=>x.label==='5h'||x.label==='7d'))return resolve({rows,time:Date.now(),source:'direct'});
+    if(rows.some(sharedLimit))return resolve({rows,time:Date.now(),source:'direct'});
    }
    reject(Error('Claude usage unavailable'));
   });
@@ -45,25 +52,64 @@ function directClaude(exe,timeout=15000){
   child.stdin.end(JSON.stringify({type:'control_request',request_id:id,request:{subtype:'get_usage'}})+'\n');
  });
 }
-function fallback(file,last){
- let snap;
+const sharedLimit=r=>r.label==='5h'||r.label==='7d';
+function localClaude(file){
+ if(!file)return [];
+ const folder=path.dirname(file);
+ const settings=path.join(path.relative(path.join(home,'.claude'),folder)?folder:home,'.claude.json');
+ const snapshots=[];
+ function add(source,time,rows){
+  if(Number.isFinite(time)&&time>0&&time<=Date.now()&&rows.some(sharedLimit))
+   snapshots.push({source,time,rows});
+ }
  try{
-  const rows=claude(JSON.parse(fs.readFileSync(file,'utf8')));
-  if(rows.length)snap={rows,time:fs.statSync(file).mtimeMs,source:'statusline',error:true};
+  // Only normalized quota rows leave this function. Never copy Claude settings into usage.json.
+  const {cachedUsageUtilization:cache,oauthAccount}=JSON.parse(fs.readFileSync(settings,'utf8'));
+  if(cache?.accountUuid&&cache.accountUuid===oauthAccount?.accountUuid)
+   add('claude-cache',cache.fetchedAtMs,claude({rate_limits:cache.utilization}));
  }catch{}
- if(snap&&(!last?.time||snap.time>last.time))return snap;
- return {...last,source:'cache',error:true};
+ try{
+  // The status line atomically replaces this file. Read data and mtime from the same version.
+  const fd=fs.openSync(file,'r');
+  try{
+   const time=Math.floor(fs.fstatSync(fd).mtimeMs);
+   add('statusline',time,claude(JSON.parse(fs.readFileSync(fd,'utf8'))));
+  }finally{fs.closeSync(fd)}
+ }catch{}
+ return snapshots.sort((a,b)=>b.time-a.time);
+}
+function freshClaude(snapshots){
+ const now=Date.now(),active=r=>!r.reset||r.reset>now;
+ const fresh=snapshots.filter(s=>now-s.time<claudeMaxAge&&s.rows.every(r=>!sharedLimit(r)||active(r)));
+ if(!fresh.length)return;
+ // A newer status line can omit model-specific weekly limits. Keep those while fresh.
+ const rows=new Map();
+ for(const s of fresh)for(const r of s.rows){
+  const key=r.label.toLowerCase();
+  if(active(r)&&!rows.has(key))rows.set(key,r);
+ }
+ const order=r=>r.label==='5h'?0:r.label==='7d'?1:2;
+ return {...fresh[0],rows:[...rows.values()].sort((a,b)=>order(a)-order(b))};
+}
+function fallback(snapshots,last){
+ const previous=last?.rows?.length&&last.time>0&&last.time<=Date.now()?last:null;
+ const best=snapshots[0];
+ if(best&&(!previous||best.time>previous.time))return {...best,error:true};
+ return {...previous,source:'cache',error:true};
 }
 async function collectClaude(c,last,query=directClaude,wait=delay){
  // Leave two seconds of the panel's 24s timeout for startup and saving the result.
  const deadline=performance.now()+22000;
- try{return await query(c.claude,15000)}catch{}
- await wait(2000);
- const remaining=Math.floor(deadline-performance.now());
- if(remaining>0){
+ for(let attempt=0;attempt<2;attempt++){
+  if(attempt)await wait(2000);
+  const local=freshClaude(localClaude(c.claudeData));
+  if(local)return local;
+  const remaining=Math.floor(deadline-performance.now());
+  if(remaining<=0)break;
   try{return await query(c.claude,Math.min(15000,remaining))}catch{}
  }
- return fallback(c.claudeData,last);
+ const snapshots=localClaude(c.claudeData);
+ return freshClaude(snapshots)||fallback(snapshots,last);
 }
 process.env.PATH=path.dirname(process.execPath)+path.delimiter+(process.env.PATH||'');
 function codex(data){
@@ -154,4 +200,4 @@ async function collect(){
  console.log(JSON.stringify(result));
 }
 if(require.main===module)collect().catch(()=>process.exitCode=1);
-module.exports={claude,codex,agy,directClaude,collectClaude,fallback,readAgy,readCodex};
+module.exports={claude,codex,agy,directClaude,collectClaude,readAgy,readCodex};

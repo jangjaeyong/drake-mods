@@ -2,6 +2,7 @@ import {View,div} from "gpui-kit";
 import {v_flex,h_flex} from "gpui-base";
 import {checking,exec,theme,setShared,shared,window} from "herdr";
 const colors=["#4ab697","#d89b41","#ea6565"];
+const claudeSources={"claude-cache":"Claude 캐시",statusline:"상태줄 기록",direct:"CLI 직접 조회"};
 const tone=p=>p>=90?2:p>=70?1:0;
 const pad=n=>String(n).padStart(2,"0");
 function clock(ms){
@@ -45,7 +46,7 @@ export default class Usage extends View{
   const txt=(s,c=t.foreground,n=12)=>div().text_size(n).text_color(c).child(s);
   const pair=()=>h_flex().items_center().justify_between().w_full();
   const section=(name,sub,hint)=>{
-   const d=this.data[name]||{},old=this.failed||d.error||now-d.time>300000;
+   const d=this.data[name]||{},old=this.failed||d.error||now-d.time>=300000;
    const box=v_flex().w_full().flex_none().rounded(9).bg(t.surface).p(12).gap(7)
     .child(pair().child(txt(name,t.foreground,15)).child(txt(d.time?clock(d.time):"—",t.muted,11)))
     .child(txt(sub,t.muted,11));
@@ -53,8 +54,8 @@ export default class Usage extends View{
     const retry=name==="Claude"&&d.error;
     return box.child(txt(this.busy?"조회 중…":retry?"잠시 후 다시 시도해 주세요":hint,t.muted));
    }
-   if(old)box.child(txt(d.source==="statusline"?"직접 조회 실패 · 상태줄 기록":"이전 기록 · 최신 값 확인 필요",colors[1],11));
-   else if(name==="Claude"&&d.source==="direct")box.child(txt("CLI 직접 조회",colors[0],11));
+   if(old)box.child(txt("이전 기록 · 최신 값 확인 필요",colors[1],11));
+   else if(name==="Claude"&&claudeSources[d.source])box.child(txt(claudeSources[d.source],colors[0],11));
    for(const r of d.rows){
     const expired=r.reset&&r.reset<=now,p=r.used,c=expired||old?t.muted:colors[tone(p)];
     const bar=h_flex().w_full().h(5).rounded(2).overflow_hidden().bg(t.selected);

@@ -17,13 +17,13 @@ Herdr Desktop의 **Files · Changes · Usages**에서 Claude Code, Codex, Antigr
 | v1.2 업데이트 직전 상태 복구 | `Rollback.cmd` | `node setup.cjs rollback` |
 | 제거 | `Uninstall.cmd` | `node setup.cjs remove` |
 
-설치 후 `drake-usages` 레이아웃에서 **Usages 1.2 → 새로고침**을 누르세요. Claude 카드에 **CLI 직접 조회**가 표시되면 새 방식으로 수집한 값입니다. Fable 한도는 계정 응답에 있을 때만 표시됩니다.
+설치 후 `drake-usages` 레이아웃에서 **Usages 1.2 → 새로고침**을 누르세요. Claude는 5분 이내의 **Claude 캐시**와 **상태줄 기록** 중 최신 값을 먼저 사용합니다. 유효한 기록이 없을 때만 **CLI 직접 조회**를 실행합니다. Fable 한도는 계정 응답에 있을 때만 표시됩니다.
 
 Node.js 22를 권장합니다. npm 의존성 설치는 필요 없습니다. 각 서비스 CLI에서 먼저 로그인해야 합니다. Windows에서 검증했고 macOS는 실기기 검증 전입니다.
 
 ## English
 
-Herdr Usages adds a right-hand quota panel to Herdr Desktop. It reads Claude Code, Codex and Antigravity limits through local CLIs. It runs independently of the Claude Code marketplace.
+Herdr Usages adds a right-hand quota panel to Herdr Desktop. It checks Claude Code's local cache and status line first and calls the Claude CLI only when neither has a valid reading under five minutes old. Codex and Antigravity use their local CLIs. It runs independently of the Claude Code marketplace.
 
 In v1.2, **Rename** a terminal pane to show its name in Agents. Clear the name to restore the usual title. Only the Agents block of the `drake-usages` layout uses the private `drake-side` copy.
 
