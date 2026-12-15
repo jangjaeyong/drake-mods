@@ -2,6 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 const {setTimeout:delay}=require('node:timers/promises');
 const dir=__dirname, cfg=()=>JSON.parse(fs.readFileSync(path.join(dir,'paths.json'),'utf8'));
+// Only non-interactive usage queries run here. Never launch a shell or a PTY.
+const background={cwd:dir,windowsHide:true,shell:false};
 function row(label,p,reset){
  if(typeof p!=='number'||!Number.isFinite(p)||p<0||p>100)return null;
  const ms=typeof reset==='number'?reset*1000:Date.parse(reset);
@@ -29,7 +31,7 @@ function directClaude(exe,timeout=15000){
   const args=['-p','--safe-mode','--input-format','stream-json','--output-format','stream-json','--verbose','--no-session-persistence'];
   const env={...process.env,CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1'};
   delete env.CLAUDECODE;
-  const child=cp.execFile(exe,args,{cwd:dir,env,windowsHide:true,timeout,maxBuffer:2097152},(err,out)=>{
+  const child=cp.execFile(exe,args,{...background,env,timeout,killSignal:'SIGKILL',maxBuffer:2097152},(err,out)=>{
    for(const line of out.split('\n')){
     let msg;try{msg=JSON.parse(line)}catch{continue}
     const r=msg?.response;
@@ -80,13 +82,43 @@ function agy(data){
   return row((g.display_name||g.name||g.id||('Group '+key))+' · '+(b.display_name||b.id||k),typeof x==='number'?(1-x)*100:null,b.reset_time??b.resetTime);
  })).filter(Boolean);
 }
-function readCodex(exe){
+function readAgy(exe,timeout=17000){
+ // agy may start an independent updater with its own visible Windows console.
+ // Opt out for this invocation only, even when the user's shell enables updates.
+ const env=process.platform==='win32'
+  ? {...process.env,AGY_CLI_DISABLE_AUTO_UPDATE:'true'} : process.env;
  return new Promise((resolve,reject)=>{
-  const child=cp.spawn(exe,['app-server','--listen','stdio://'],{windowsHide:true,cwd:dir,stdio:['pipe','pipe','ignore']});
-  let buf='',done=false;
-  const stop=x=>{if(done)return;done=true;clearTimeout(timer);child.kill();x?resolve(x):reject(Error('codex'))};
-  const timer=setTimeout(()=>stop(),16000);
-  child.on('error',()=>stop());child.on('exit',()=>stop());child.stdin.on('error',()=>stop());
+  const child=cp.execFile(exe,['usage','--json'],{...background,env,timeout,killSignal:'SIGKILL'},(err,out)=>{
+   if(err)return reject(err);
+   try{resolve(agy(JSON.parse(out)))}catch(e){reject(e)}
+  });
+  // This command has no input. Claude and Codex use their own stdin protocols.
+  child.stdin?.on('error',()=>{});
+  child.stdin?.end();
+ });
+}
+function readCodex(exe,timeout=16000){
+ return new Promise((resolve,reject)=>{
+  const child=cp.spawn(exe,['app-server','--listen','stdio://'],{...background,stdio:['pipe','pipe','ignore']});
+  let buf='',done=false,result,grace;
+  // Close only the private stdio server. Wait for its pipes to close before returning.
+  const kill=()=>{if(child.pid&&child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL')};
+  const stop=value=>{
+   if(done)return;
+   done=true;
+   result=value;
+   clearTimeout(timer);
+   if(!value)return kill();
+   child.stdin.end();
+   grace=setTimeout(kill,500);
+  };
+  const timer=setTimeout(()=>stop(),timeout);
+  child.on('error',()=>stop());
+  child.once('close',()=>{
+   clearTimeout(timer);clearTimeout(grace);
+   if(result)resolve(result);else reject(Error('codex'));
+  });
+  child.stdin.on('error',()=>stop());
   const send=x=>child.stdin.write(JSON.stringify({jsonrpc:'2.0',...x})+'\n');
   child.stdout.setEncoding('utf8').on('data',chunk=>{
    buf+=chunk;if(buf.length>4000000)return stop();
@@ -112,10 +144,7 @@ async function collect(){
     result.Claude=await collectClaude(c,last.Claude);
     return;
    }else if(name==='Codex')rows=codex(await readCodex(c.codex));
-   else{
-    const str=await new Promise((ok,fail)=>cp.execFile(c.agy,['usage','--json'],{cwd:dir,timeout:17000,windowsHide:true},(e,s)=>e?fail(e):ok(s)));
-    rows=agy(JSON.parse(str));
-   }
+   else rows=await readAgy(c.agy);
    if(!rows.length)throw Error();
    result[name]={rows,time,model};
   }catch{result[name]={...last[name],error:true}}
@@ -125,4 +154,4 @@ async function collect(){
  console.log(JSON.stringify(result));
 }
 if(require.main===module)collect().catch(()=>process.exitCode=1);
-module.exports={claude,codex,agy,directClaude,collectClaude,fallback};
+module.exports={claude,codex,agy,directClaude,collectClaude,fallback,readAgy,readCodex};

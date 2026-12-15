@@ -67,6 +67,6 @@ async function testClaudeRetry(){
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
  console.log('Claude retry, fallback, empty history and zero usage passed');
 }
-testClaudeRetry().then(()=>{
+testClaudeRetry().then(require('./test-cli.cjs')).then(()=>{
  if(process.argv.includes('--herdr'))require('./test-herdr.cjs');
 }).catch(e=>{console.error(e);process.exitCode=1});

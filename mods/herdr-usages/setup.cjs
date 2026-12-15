@@ -31,7 +31,7 @@ const hook=[
  end,''].join('\n');
 const assert=(x,msg)=>{if(!x)throw Error(msg)};
 function run(args){
- return cp.spawnSync(exe,args,{encoding:'utf8',windowsHide:true,timeout:15000});
+ return cp.spawnSync(exe,args,{encoding:'utf8',windowsHide:true,shell:false,timeout:15000});
 }
 function switchTo(name){
  const r=run(['do','layout.switch',JSON.stringify({name})]);
@@ -51,7 +51,7 @@ function installation(file){
 }
 function which(n){
  if(!win)return (process.env.PATH||'').split(':').filter(p.isAbsolute).map(d=>p.join(d,n)).find(f=>{try{fs.accessSync(f,fs.constants.X_OK);return true}catch{return false}});
- return cp.spawnSync('where.exe',[n],{encoding:'utf8'}).stdout?.trim().split(/\r?\n/)[0];
+ return cp.spawnSync('where.exe',[n],{encoding:'utf8',windowsHide:true,shell:false,timeout:5000}).stdout?.trim().split(/\r?\n/)[0];
 }
 function findCodex(){
  if(!win)return which('codex')||null;

@@ -35,6 +35,7 @@
 | mod.json, chart.svg | 패널 설정과 아이콘 |
 | collector.cjs | Claude, Codex, Antigravity를 병렬 조회해 사용률과 초기화 시각을 정규화 |
 | test.cjs | 응답 변환, 모델별 한도 중복 처리, Claude 재시도 횟수, 보조 기록 선택, 기록 없음과 사용량 0% 구분 |
+| test-cli.cjs | 실제 자식 프로세스를 이용해 조회 전용 환경 변수와 표준 입출력, 오류 및 시간 초과 후 종료 확인 |
 | test-herdr.cjs | 임시 프로필에서 실제 Herdr 검사와 설치 수명 주기, Agents 행 표시 및 클릭 검증 |
 | *.cmd | Windows에서 setup.cjs를 호출하는 실행 파일 |
 
@@ -63,6 +64,14 @@ Herdr 0.1.21의 `sheet-pane/main.js`는 `pane.name`을 먼저 표시합니다. `
 - Codex는 app-server의 account/rateLimits/read를 사용합니다. Antigravity는 agy usage --json의 그룹별 remaining_fraction을 사용률로 변환합니다.
 - 인증은 각 CLI가 처리합니다. 이 모드는 인증 파일을 직접 읽지 않으며 별도 서버를 운영하지 않습니다. CLI 자체는 서비스에 접속합니다.
 - 현재 표시되는 패널 번호와 모델 이름은 고정 문구입니다. 공개 배포 전에 main.js의 section 호출부를 확인하세요. 경로 또는 이름을 바꿀 때는 설치 ID, 업데이트 검사, 제거 경로가 함께 맞아야 합니다.
+
+## Windows 콘솔 창과 사용량 조회
+
+Herdr 창이 보이면 패널이 60초마다 Node 수집기를 실행합니다. 수집기는 별도의 셸이나 PTY 없이 각 CLI를 직접 실행합니다. Claude와 Codex는 표준 입력으로 제어 요청을 받고, Antigravity는 인자만 사용합니다. Codex는 응답을 받은 뒤 전용 서버의 입력을 닫고 종료를 기다립니다. 500ms 안에 끝나지 않으면 해당 프로세스만 종료합니다.
+
+Antigravity는 한도 조회 중에도 독립적인 업데이트 프로세스를 시작할 수 있습니다. Windows에서는 이 프로세스가 새 터미널 창을 열 수 있어 `readAgy`가 실행하는 `agy usage --json`에만 [공식 자동 업데이트 설정](https://antigravity.google/docs/cli/troubleshooting/#resolve-self-updater-locks-and-failures)인 `AGY_CLI_DISABLE_AUTO_UPDATE=true`를 전달합니다. 사용자 환경 변수와 대화형 터미널의 업데이트 설정은 유지됩니다.
+
+재발 여부는 실제 콘솔 창 표시 시각, 수집기 자식 프로세스의 PID, Antigravity CLI 로그의 `auto_updater.go` 항목을 대조해 확인합니다. 정상적인 숨김 조회에서도 `conhost.exe`는 실행될 수 있습니다.
 
 ## 배포 전 확인
 
