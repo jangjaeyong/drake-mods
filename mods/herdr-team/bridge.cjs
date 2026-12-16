@@ -48,7 +48,7 @@ function peer(me,row,t) {
   return t;
 }
 // Only inspect the bottom Codex composer, never an echoed message in history.
-function composer(hc,address) {
+function composer(hc,address,exact=false) {
   const {text,how,complete}=hc('read',address,'--lines','0');
   if(!complete || how!=='screen')return [];
   const lines=text.trimEnd().split(/\r?\n/);
@@ -56,7 +56,28 @@ function composer(hc,address) {
   if(rules.length<2 || lines.length-rules.at(-1)>5)return [];
   const draft=lines.slice(rules.at(-2)+1,rules.at(-1));
   if(!/^\s*› /.test(draft[0]||''))return [];
-  return draft.map((line,i)=>(i?line:line.replace(/^\s*› /,'')).trim()).filter(Boolean);
+  draft[0]=draft[0].replace(/^\s*› /,'');
+  return exact?draft:draft.map(line=>line.trim()).filter(Boolean);
+}
+// A late OSC 10/11 reply may lose its ESC bytes in the Codex composer.
+// Never clear a mixed draft, never press Enter, never touch an approval prompt.
+const oscPair=/^\]10;rgb:[\da-f]{4}\/[\da-f]{4}\/[\da-f]{4}\\\]11;rgb:[\da-f]{4}\/[\da-f]{4}\/[\da-f]{4}\\$/i;
+function cleanColorReply(hc,me,row,t,joining=false) {
+  if(row.ai!=='codex')return;
+  const allowed=state=>['idle','done'].includes(state) || (joining && state==='working');
+  if(!allowed(t.status.state))return;
+  const value=()=>composer(hc,row.address,true).join('\n');
+  const raw=value();
+  if(!/\]1[01];rgb:/i.test(raw))return;
+  const stop='Codex 입력란에 색상 응답이 있습니다. 입력란을 확인하세요. 전송 안 함';
+  check(oscPair.test(raw),stop);
+  const now=peer(me,row,hc('get',row.address));
+  check(now.labels['drake.pong']===me.labels['drake.ping'] && now.created_ms===t.created_ms &&
+    Number.isInteger(t.turn) && now.turn===t.turn && allowed(now.status.state) && value()===raw,stop);
+  hc('keys',row.address,'ctrl+u');
+  // A failed cleanup cannot be followed by an automatic submit.
+  check(!/\]1[01];rgb:/i.test(value()),stop);
+  return true;
 }
 function sameDraft(lines,me,message) {
   if(!lines.length)return false;
@@ -151,13 +172,18 @@ function run(hc,address,[team,op,...args],pause=sleep,watch=watchTerminal) {
   peer(me,self,me);
   const lead=self.role==='orchestrator';
   if(op==='join'||op==='status') {
+    let color;
     if(op==='join') {
       check(args[0]===self.role,'현재 세션의 지정 역할이 아닙니다.');
       // Echo the per-launch challenge over Core, without typing into a busy TUI.
       const ack=hc('label',address,'drake.pong='+team);
       check(ack.labels?.['drake.ping']===team && ack.labels['drake.pong']===team,'PONG 확인 실패');
+      if(self.ai==='codex'){
+        try { if(cleanColorReply(hc,me,self,peer(me,self,ack),true))color='cleared'; }
+        catch { color='입력란 확인 필요 · 직접 작성한 내용은 보존하세요.'; }
+      }
     }
-    return {team,role:self.role,address,members:rows.map(row=>{
+    return {team,role:self.role,address,color,members:rows.map(row=>{
       try {
         const t=peer(me,row,hc('get',row.address));
         const pong=t.labels['drake.pong']===team;
@@ -196,8 +222,10 @@ function run(hc,address,[team,op,...args],pause=sleep,watch=watchTerminal) {
       return {...receipt,stored:true,notification:'duplicate'};
   }
   const codexTask=op==='task' && row.ai==='codex';
-  if(codexTask)check(!/\]1[01];rgb:/i.test(composer(hc,row.address).join('')),
-    'Codex 입력란에 색상 응답이 있습니다. 입력란을 비운 뒤 지시하세요. 전송 안 함');
+  if(codexTask){
+    check(['idle','done'].includes(target.status.state),'대상 작업 또는 승인 진행 중 · 전송 안 함');
+    cleanColorReply(hc,me,row,target);
+  }
   const before=peer(me,row,hc('get',row.address));
   check(before.labels['drake.pong']===team,'상대 PONG 미확인');
   const state=before.status.state;

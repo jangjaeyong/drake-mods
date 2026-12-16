@@ -50,6 +50,47 @@ function testEnter(){
   console.log('PASS Codex single Enter recovery, no duplicate sends, changed drafts, RGB, moved and blocked targets');
 }
 
+function testRGB(){
+  const team='dt123456789',rule='─'.repeat(64);
+  const pair=']10;rgb:d2d2/d4d4/d9d9\\]11;rgb:1717/1919/1d1d\\';
+  function simulate(input,mode='task'){
+    const actions=[];
+    let reads=0;
+    function hc(op,address,arg){
+      const lead=address==='t1';
+      if(op==='get'||op==='label')return {address,state:'live',cwd:'project',created_ms:1,
+        turn:mode==='changed'&&reads?3:2,status:{app:lead?'claude':'codex',
+          state:mode==='blocked'?'blocked':mode==='join'?'working':'done'},
+        labels:{'herdr.tab':'tab','herdr.space':'s','drake.ping':team,'drake.pong':team,
+          'drake.role':lead?'orchestrator':'worker','drake.members':'orchestrator:t1:claude,worker:t2:codex'}};
+      assert.equal(address,'t2');
+      if(op==='read'){
+        if(++reads===2 && mode==='edit')input+='draft';
+        return {complete:true,how:'screen',text:[pair,rule,'› '+input,rule,'footer'].join('\n')};
+      }
+      if(op==='keys'){
+        actions.push(arg);
+        if(mode!=='stuck')input='Ask Codex to do anything';
+      }else if(op==='send'){actions.push(op);return {started:true};}
+      else assert.fail(op);
+    }
+    if(mode==='join')assert.equal(run(hc,'t2',[team,'join','worker']).color,'cleared');
+    else {
+      const send=()=>run(hc,'t1',[team,'task','worker','W1','작업']);
+      if(mode==='task')assert.equal(send().started,true);
+      else assert.throws(send,/색상|승인/);
+    }
+    return actions;
+  }
+  assert.deepEqual(simulate(pair,'join'),['ctrl+u']);
+  assert.deepEqual(simulate(pair),['ctrl+u','send']);
+  assert.deepEqual(simulate(pair,'stuck'),['ctrl+u']);
+  for(const mode of ['blocked','changed','edit'])assert.deepEqual(simulate(pair,mode),[]);
+  for(const draft of ['user '+pair,pair+' user',pair+'\n',pair.slice(0,-1),pair+pair])
+    assert.deepEqual(simulate(draft,'mixed'),[]);
+  console.log('PASS Codex RGB cleanup at join and task, mixed and changed input protected');
+}
+
 function testReports(){
   const team='dt123456789',panels={};
   for(const [address,role] of [['t1','orchestrator'],['t2','scout']]){
@@ -131,6 +172,7 @@ function testReports(){
 
 async function test(){
   testEnter();
+  testRGB();
   testReports();
   const model=await import('./team.js');
   const {defaults,assign,preset,serialize,context,argv,launch,sendable}=model;
