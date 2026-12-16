@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Git",
+  "overlay": { "kind": "dialog", "width": 0.94, "height": 0.88 },
+  "palette": [
+    { "title": "Git · 브랜치와 커밋", "command": "mod.open", "args": { "name": "drake-git" }, "words": "log history checkout merge git 브랜치 머지" }
+  ]
+}
