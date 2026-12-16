@@ -1,8 +1,29 @@
 # drake-mods
 
-Claude Code mods. · Claude Code 용 mod 모음.
+Herdr Desktop & Claude Code mods.
 
 [English](#english) · [한국어](#한국어)
+
+## Herdr Desktop
+
+[Team](mods/herdr-team/README.md) · [Git](mods/herdr-git/README.md) · [Monitor](mods/herdr-monitor/README.md) · [Usages](mods/herdr-usages/README.md)
+
+Open Herdr Desktop once, then run `node setup.cjs` with Node.js 22 from this repository. Select any combination of mods. Each can be installed first. Keep `mods/herdr-common` alongside the selected source folders. No npm packages or personal shell aliases are needed.
+
+저장소 전체를 내려받고 Herdr Desktop을 한 번 실행하세요. Windows에서는 루트의 **Install.cmd**, macOS와 Linux에서는 **`sh install.sh`** 로 설치할 모드를 고릅니다. Node.js 22를 권장합니다. Claude Code 마켓플레이스와 별도로 설치됩니다.
+
+| 작업 | 저장소 루트에서 실행 |
+| --- | --- |
+| 설치 상태와 대상 경로 확인 | `node setup.cjs list` |
+| Team만 설치 | `node setup.cjs install team` |
+| Git과 Monitor만 설치 | `node setup.cjs install git monitor` |
+| 미설치 모드 모두 추가 | `node setup.cjs install all` |
+| 설치된 모드 갱신 | `node setup.cjs update` |
+| 특정 모드만 제거 | `node setup.cjs remove team` |
+
+각 모드의 기존 설치·업데이트·제거 명령도 사용할 수 있습니다. 공유 레이아웃 이름은 이전 설치와 호환되도록 `drake-usages`로 유지합니다. 마지막 모드를 제거할 때만 `main`으로 전환하고 공유 레이아웃과 탭 복제본을 제거합니다. 개인적으로 수정한 파일은 먼저 백업하세요. `--offline`은 레이아웃 자동 전환을 생략합니다. 여러 모드를 선택하면 한 모드씩 적용하며 오류가 나면 완료된 모드는 유지합니다.
+
+다른 컴퓨터에서는 소스로 새로 설치하세요. 경로는 해당 기기의 홈 디렉터리와 PATH에서 찾습니다. 별도 설치 경로는 `HERDR_APP_HOME`과 `HERDR_EXE`로 지정하세요. Windows Herdr 0.1.21에서 검증했습니다. macOS와 Linux는 실기기 검증 전입니다. Herdr 기본 탭 구조가 달라지면 설치가 중단될 수 있습니다.
 
 ---
 

@@ -1,35 +1,17 @@
 # drake-mods 통합 안내
 
-## 어디에 넣을까
+Herdr 모드는 Herdr Desktop에서 직접 불러옵니다. Claude Code 마켓플레이스와 별도로 관리합니다. 저장소를 받으면 [루트 설치 안내](../../README.md#herdr-desktop)에 따라 모드를 선택하세요.
 
-[drake-mods](https://github.com/jangjaeyong/drake-mods)의 기존 `mods/`에는 Claude Code가 불러오는 플러그인이 있고, `.claude-plugin/marketplace.json`이 각 플러그인의 경로를 참조합니다. Herdr Usages의 화면은 Herdr Desktop이 불러옵니다. 이 차이를 반영해 **mods/herdr-usages/** 하위 폴더에서 독립적으로 관리합니다.
-
-1. ZIP의 최상위 `herdr-usages/` 폴더를 저장소의 `mods/` 아래에 복사합니다. 이미 폴더가 있으면 변경점을 비교한 뒤 병합합니다.
-2. 루트 README의 English와 한국어 섹션에 아래 소개문을 각각 추가합니다. 기존 Claude Code 설치 표와 별도 섹션으로 두면 설치 명령을 혼동하지 않습니다.
-3. 저장소 루트에서 `node mods/herdr-usages/test.cjs`로 파서와 Claude 재시도 테스트를 실행합니다. 이 테스트에는 로그인이나 네트워크가 필요 없습니다.
-4. 설치된 사용자는 `node mods/herdr-usages/setup.cjs update`로 반영합니다. 신규 사용자는 마지막 인자를 `install`로 바꿉니다. Git으로 소스를 갱신해도 이미 설치된 사본은 자동으로 바뀌지 않습니다.
-
-현재 패키지는 Claude Code의 /plugin install이나 /reload-plugins로 로드되지 않습니다. 마켓플레이스 목록은 수정할 필요가 없습니다.
-
-## 루트 README에 붙일 문구
-
-```markdown
-### Herdr Desktop
-
-[Usages](mods/herdr-usages/README.md) adds a quota sidebar for Claude Code, Codex and Antigravity. In v1.2 the Agents list follows pane renames. Open Herdr Desktop, then run `node mods/herdr-usages/setup.cjs install` from the repository root. Use `update` for an existing installation. Windows tested. macOS experimental.
-```
-
-```markdown
-### Herdr 데스크톱
-
-[Usages](mods/herdr-usages/README.md)는 Claude Code, Codex, Antigravity의 남은 한도와 초기화 시각을 우측 패널에 표시합니다. v1.2부터 터미널 패널 이름이 Agents에도 반영됩니다. Herdr를 켜고 저장소 루트에서 `node mods/herdr-usages/setup.cjs install`을 실행하세요. 기존 사용자는 `install` 대신 `update`를 사용하세요. [한국어 설치 가이드](mods/herdr-usages/GUIDE.ko.md)
-```
+- 설치기와 함께 `mods/herdr-common`을 유지하세요. 이 폴더가 기기별 경로 탐색과 개인용 레이아웃, 탭 버튼을 담당합니다.
+- 기존 Usages 설치는 저장소 루트에서 `node setup.cjs update usages`를 실행하세요. 신규 설치는 `node setup.cjs install usages`를 사용합니다.
+- `node mods/herdr-usages/test.cjs`로 파서와 재시도 동작을 확인합니다. `--herdr`를 붙이면 설치된 Herdr 기본 파일을 읽어 임시 환경에서 설치와 복구도 검사합니다.
+- 기본 탭과 레이아웃을 수정하지 않습니다. 다른 Herdr 모드가 남아 있으면 Usages를 제거해도 공통 탭과 개인용 레이아웃은 유지됩니다.
 
 ## 소스와 설치된 파일
 
 | 소스 | 역할 |
 | --- | --- |
-| setup.cjs | main 레이아웃과 sheet-tabs 복제, 버튼 추가, 설치 검사, 업데이트 및 복구 |
+| setup.cjs | 공통 설치기 연동, 설치 검사, 업데이트 및 복구 |
 | side.cjs | 설치된 sheet-side 복제 및 agents.js의 제목 표시 변경 |
 | main.js | Herdr GPUI 패널. 설치 시 NODE_PATH와 HELPER_PATH를 해당 컴퓨터의 경로로 치환 |
 | mod.json, chart.svg | 패널 설정과 아이콘 |

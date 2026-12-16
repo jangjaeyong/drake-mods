@@ -1,6 +1,6 @@
 # Herdr Git
 
-Herdr Desktop 상단의 **Changes · Git · Usages**에서 **Git**을 누르면 현재 터미널의 저장소를 넓은 창으로 엽니다. 명령 팔레트에서도 **Git · 브랜치와 커밋**을 검색할 수 있습니다. 창을 열 때의 프로젝트를 유지합니다. 다른 프로젝트를 보려면 창을 닫고 터미널을 선택한 뒤 다시 여세요.
+Herdr Desktop 상단의 **Changes · Git**에서 **Git**을 누르면 현재 터미널의 저장소를 넓은 창으로 엽니다. 명령 팔레트에서도 **Git · 브랜치와 커밋**을 검색할 수 있습니다. 창을 열 때의 프로젝트를 유지합니다. 다른 프로젝트를 보려면 창을 닫고 터미널을 선택한 뒤 다시 여세요.
 
 ## 브랜치와 이력
 
@@ -61,7 +61,7 @@ Git 창을 열면 먼저 로컬 이력을 표시하고 자동 Fetch를 시작합
 
 ## 설치와 관리
 
-[Herdr Usages 1.2](../herdr-usages/README.md)의 개인용 `drake-tabs`가 필요합니다. Monitor는 선택 사항입니다. Windows에서 Herdr Desktop 0.1.21, Git 2.49, Node.js 22로 검증했습니다. macOS와 Linux는 실기기 검증 전입니다. 설치와 테스트, 로컬 자동 Fetch에 Node.js가 필요합니다. Node.js 경로가 바뀌면 업데이트를 다시 실행하세요.
+Git만 독립 설치할 수 있습니다. 저장소의 `../herdr-common` 폴더를 함께 유지하세요. Windows에서 Herdr Desktop 0.1.21, Git 2.49, Node.js 22로 검증했습니다. macOS와 Linux는 실기기 검증 전입니다. 설치와 테스트, 로컬 자동 Fetch에 Node.js가 필요합니다. Node.js 경로가 바뀌면 업데이트를 다시 실행하세요.
 
 | 작업 | Windows | 이 폴더의 터미널 |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Git 창을 열면 먼저 로컬 이력을 표시하고 자동 Fetch를 시작합
 | 업데이트 | Update.cmd | `node setup.cjs update` |
 | 제거 | Uninstall.cmd | `node setup.cjs remove` |
 
-설치기는 `~/.config/herdr-app/mods/drake-git`을 설치하고 `mods/drake-tabs/main.js`에 Git 버튼, 폭 계산과 5분 타이머를 추가합니다. Herdr 기본 모드와 레이아웃 JSON은 유지됩니다. 로컬에서 설치 파일을 편집하면 업데이트와 제거를 중단합니다. Usages까지 제거할 때는 Git을 먼저 제거하세요. 필요하면 `HERDR_APP_HOME`과 `HERDR_EXE`로 경로를 지정할 수 있습니다.
+설치기는 `~/.config/herdr-app/mods/drake-git`을 설치하고 `mods/drake-tabs/main.js`에 Git 버튼, 폭 계산과 5분 타이머를 추가합니다. Herdr 기본 모드와 레이아웃 JSON은 유지됩니다. 로컬에서 설치 파일을 편집하면 업데이트와 제거를 중단합니다. 필요하면 `HERDR_APP_HOME`과 `HERDR_EXE`로 경로를 지정할 수 있습니다.
 
 ## 검증
 

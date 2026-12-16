@@ -8,9 +8,9 @@ Herdr Desktop의 **Files · Changes · Usages**에서 Claude Code, Codex, Antigr
 
 ## 빠른 시작
 
-저장소에 추가할 때는 ZIP을 `drake-mods/mods/`에 풀고, 단독으로 사용할 때는 원하는 폴더에 풉니다. 이후 **이 README가 있는 폴더**에서 시작하세요. Herdr를 한 번 실행해 기본 레이아웃을 만든 뒤 켜 둡니다. 기존 v1.0과 v1.1 사용자는 **업데이트** 행을 선택하세요.
+저장소 전체를 내려받아 `../herdr-common` 폴더를 함께 유지하세요. Usages만 설치해도 됩니다. 이후 **이 README가 있는 폴더**에서 시작하세요. Herdr를 한 번 실행해 기본 레이아웃을 만든 뒤 켜 둡니다. 기존 v1.0과 v1.1 사용자는 **업데이트** 행을 선택하세요.
 
-| 작업 | Windows | macOS 터미널 |
+| 작업 | Windows | macOS / Linux 터미널 |
 | --- | --- | --- |
 | 처음 설치 | `Install.cmd` | `node setup.cjs install` |
 | 기존 설치 업데이트 | `Update.cmd` | `node setup.cjs update` |
@@ -19,7 +19,7 @@ Herdr Desktop의 **Files · Changes · Usages**에서 Claude Code, Codex, Antigr
 
 설치 후 `drake-usages` 레이아웃에서 **Usages 1.2 → 새로고침**을 누르세요. Claude는 5분 이내의 **Claude 캐시**와 **상태줄 기록** 중 최신 값을 먼저 사용합니다. 유효한 기록이 없을 때만 **CLI 직접 조회**를 실행합니다. Fable 한도는 계정 응답에 있을 때만 표시됩니다.
 
-Node.js 22를 권장합니다. npm 의존성 설치는 필요 없습니다. 각 서비스 CLI에서 먼저 로그인해야 합니다. Windows에서 검증했고 macOS는 실기기 검증 전입니다.
+Node.js 22를 권장합니다. npm 의존성 설치는 필요 없습니다. 각 서비스 CLI에서 먼저 로그인해야 합니다. Windows에서 검증했고 macOS와 Linux는 실기기 검증 전입니다.
 
 ## English
 

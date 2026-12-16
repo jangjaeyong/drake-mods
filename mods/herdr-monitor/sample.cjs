@@ -38,7 +38,7 @@ function sample() {
   let processes = null;
   try {
     const list = process.platform === 'win32' ? windowsProcesses() :
-      parsePs(execFileSync('/bin/ps', ['-axo','pid=,time=,rss=,comm='], { ...options, env: {...process.env, LC_ALL:'C'} }));
+      parsePs(execFileSync(process.platform === 'darwin'?'/bin/ps':'ps', ['-axo','pid=,time=,rss=,comm='], { ...options, env: {...process.env, LC_ALL:'C'} }));
     if (list.length) processes = list.filter(p => p.pid !== process.pid);
   } catch { /* System metrics remain usable if process enumeration is unavailable. */ }
   const cores = os.cpus();

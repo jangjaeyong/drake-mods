@@ -1,6 +1,6 @@
 # Herdr Monitor
 
-Herdr Desktop의 `drake-usages` 레이아웃에서 **Usages 옆 Monitor**를 열면 에이전트 상태와 이 컴퓨터의 시스템 사용량을 한 화면에서 확인할 수 있습니다. Herdr Usages 1.2에 추가하는 독립 모드입니다.
+Herdr Desktop의 `drake-usages` 레이아웃에서 **Monitor**를 열면 에이전트 상태와 이 컴퓨터의 시스템 사용량을 한 화면에서 확인할 수 있습니다. Monitor만 단독으로 설치할 수 있습니다.
 
 ## 사용법
 
@@ -14,7 +14,7 @@ Herdr Desktop의 `drake-usages` 레이아웃에서 **Usages 옆 Monitor**를 열
 
 ## 설치와 제거
 
-Herdr Desktop을 한 번 실행하고 [Herdr Usages](../herdr-usages/README.md)를 설치한 뒤 이 폴더에서 실행합니다. Node.js 22를 권장하며 npm 패키지는 필요 없습니다.
+Herdr Desktop을 한 번 실행하고 이 폴더에서 실행합니다. 저장소의 `../herdr-common` 폴더를 함께 유지하세요. Node.js 22를 권장하며 npm 패키지는 필요 없습니다.
 
 | 작업 | Windows | 터미널 |
 | --- | --- | --- |
@@ -22,12 +22,12 @@ Herdr Desktop을 한 번 실행하고 [Herdr Usages](../herdr-usages/README.md)�
 | 업데이트 | Update.cmd | `node setup.cjs update` |
 | 제거 | Uninstall.cmd | `node setup.cjs remove` |
 
-설치기는 개인용 `layouts/drake-usages.json`과 `mods/drake-tabs/main.js`에 Monitor 항목을 추가하고 `mods/drake-monitor/`를 만듭니다. 기존 Usages 수집기와 Herdr 기본 모드는 유지합니다. 제거하면 Monitor 항목과 설치한 모드 폴더를 정리합니다. Usages 자체를 제거할 때는 Monitor를 먼저 제거하세요. 직접 편집한 모드 파일이 있으면 별도로 백업한 뒤 변경 내용을 확인하세요.
+설치기는 개인용 `layouts/drake-usages.json`과 `mods/drake-tabs/main.js`에 Monitor 항목을 추가하고 `mods/drake-monitor/`를 만듭니다. 기존 Usages 수집기와 Herdr 기본 모드는 유지합니다. 제거하면 Monitor 항목과 설치한 모드 폴더를 정리합니다. 직접 편집한 모드 파일이 있으면 별도로 백업한 뒤 변경 내용을 확인하세요.
 
-기본 설정 폴더는 `~/.config/herdr-app`입니다. 다른 위치에서 실행하려면 `HERDR_APP_HOME`과 `HERDR_EXE`를 지정하세요. Windows에서는 숨김 PowerShell로 프로세스 카운터를 읽고 macOS에서는 `/bin/ps`를 사용합니다. 프로세스 명령줄과 창 제목은 수집하지 않으며 모니터링 기록을 디스크에 저장하거나 외부로 전송하지 않습니다.
+기본 설정 폴더는 `~/.config/herdr-app`입니다. 다른 위치에서 실행하려면 `HERDR_APP_HOME`과 `HERDR_EXE`를 지정하세요. Windows에서는 숨김 PowerShell로 프로세스 카운터를 읽고 macOS와 Linux에서는 `ps`를 사용합니다. 프로세스 명령줄과 창 제목은 수집하지 않으며 모니터링 기록을 디스크에 저장하거나 외부로 전송하지 않습니다.
 
 ## 검증
 
-`node test.cjs`는 에이전트 연결과 경과 시간, 계층 표시, CPU 계산과 정렬, 로컬 수집을 검사합니다. `node test.cjs --herdr`는 개인용 레이아웃과 탭을 임시 폴더에 복사하여 Herdr 렌더링 검사와 설치·업데이트·제거를 검증합니다.
+`node test.cjs`는 에이전트 연결과 경과 시간, 계층 표시, CPU 계산과 정렬, 로컬 수집을 검사합니다. `node test.cjs --herdr`는 Herdr 기본 파일을 임시 폴더에 복사하여 Usages와 함께 설치하고 렌더링과 업데이트·제거를 검증합니다.
 
 Windows Herdr 0.1.21에서 확인했습니다. macOS는 ps 출력 예시로 파서를 검사했으며 실기기 확인이 필요합니다.

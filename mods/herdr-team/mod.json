@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Team",
+  "overlay": { "kind": "dialog", "width": 940, "height": 700 },
+  "palette": [
+    { "title": "Team · 패널과 역할", "command": "mod.open", "args": { "name": "drake-team" }, "words": "team agents roles 팀 패널 역할" }
+  ]
+}

@@ -127,12 +127,12 @@ function integration() {
     } else assert.equal(result.status,0,result.stdout+result.stderr);
   }
   try {
-    for(const path of ['mods/drake-tabs','layouts/drake-usages.json'])
-      fs.cpSync(join(source,path),join(app,path),{recursive:true});
-    if(find(JSON.parse(read(layout)),'monitor')) {
-      fs.writeFileSync(layout,editLayout(read(layout),true));
-      fs.writeFileSync(bar,editTabs(read(bar),true));
-    }
+    for(const id of ['sheet-tabs','sheet-side'])
+      require('../herdr-common/env.cjs').copyTree(join(source,'mods',id),join(app,'mods',id));
+    fs.mkdirSync(join(app,'layouts'));
+    fs.copyFileSync(join(source,'layouts/main.json'),join(app,'layouts/main.json'));
+    require('node:child_process').execFileSync(process.execPath,[join(__dirname,'../herdr-usages/setup.cjs'),'install','--offline'],
+      {env:{...process.env,HERDR_APP_HOME:app,CLAUDE_CONFIG_DIR:join(app,'fake-claude')},windowsHide:true});
     const before=[read(bar),read(layout)];
     run('install');
     assert.equal(find(JSON.parse(read(layout)),'monitor').content.mod,'drake-monitor');

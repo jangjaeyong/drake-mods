@@ -189,8 +189,11 @@ async function testTabTimer(source) {
 async function integration() {
   const source=process.env.HERDR_APP_HOME||join(os.homedir(),'.config','herdr-app');
   const app=join(temp,'app'),bar=join(app,'mods/drake-tabs/main.js'),panel=join(app,'mods/drake-git');
-  copyTabs(join(source,'mods/drake-tabs'),join(app,'mods/drake-tabs'));
-  if (read(bar).includes('drake-git-open')) fs.writeFileSync(bar,editTabs(read(bar),true));
+  for(const id of ['sheet-tabs','sheet-side']) copyTabs(join(source,'mods',id),join(app,'mods',id));
+  fs.mkdirSync(join(app,'layouts'));
+  fs.copyFileSync(join(source,'layouts/main.json'),join(app,'layouts/main.json'));
+  execFileSync(process.execPath,[join(__dirname,'../herdr-team/setup.cjs'),'install','--offline'],
+    {env:{...process.env,HERDR_APP_HOME:app},windowsHide:true});
   const original=read(bar);
   assert.equal(editTabs(editTabs(original),true),original);
   function setup(op,fail) {

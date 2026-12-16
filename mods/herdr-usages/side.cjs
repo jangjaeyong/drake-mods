@@ -36,7 +36,7 @@ function patchAgents(source) {
 
 function cloneSide(app, target) {
   const source = path.join(app, 'mods', 'sheet-side');
-  fs.cpSync(source, target, { recursive: true, errorOnExist: true, force: false });
+  require('../herdr-common/env.cjs').copyTree(source,target);
   for (const file of fs.readdirSync(target).filter(f => f.endsWith('.js'))) {
     const dest = path.join(target, file);
     const original = fs.readFileSync(dest, 'utf8');

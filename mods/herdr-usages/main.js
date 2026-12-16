@@ -73,8 +73,8 @@ export default class Usage extends View{
     .hover(s=>s.bg(t.hover)).on_click((_,cx)=>this.refresh(cx)).child(txt(this.busy?"조회 중…":"새로고침",t.foreground))))
    .child(txt(this.failed?"수집기 실행 실패 · Node 경로 확인":"로컬 계정   /   60초마다 확인   /   PC 시간",this.failed?colors[2]:t.muted,11))
    .child(v_flex().id("usage-scroll").flex_1().min_h(0).w_full().gap(10).overflow_y_scrollbar()
-    .child(section("Claude","01 Opus  ·  02 Sonnet  /  공유 한도","Claude CLI 로그인 및 경로 확인"))
-    .child(section("Codex","03  /  Astra  ·  계정 한도","Codex 로그인 및 CLI 확인"))
-    .child(section("Antigravity","04  /  Carbon  ·  모델 그룹","agy usage --json 확인")));
+    .child(section("Claude","Claude Code  ·  공유 한도","Claude CLI 로그인 및 경로 확인"))
+    .child(section("Codex","Codex CLI  ·  계정 한도","Codex 로그인 및 CLI 확인"))
+    .child(section("Antigravity","Antigravity CLI  ·  모델 그룹","agy usage --json 확인")));
  }
 }

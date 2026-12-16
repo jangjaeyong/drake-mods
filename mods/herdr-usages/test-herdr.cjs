@@ -115,7 +115,7 @@ function testSetup(app) {
   fs.mkdirSync(layouts);
   fs.copyFileSync(join(source,'layouts','main.json'),join(layouts,'main.json'));
   for (const mod of ['sheet-side','sheet-tabs']) {
-    fs.cpSync(join(source,'mods',mod),join(mods,mod),{recursive:true});
+    require('../herdr-common/env.cjs').copyTree(join(source,'mods',mod),join(mods,mod));
   }
   const shipped = join(mods,'sheet-side','agents.js'), original = read(shipped);
   setup('install');
