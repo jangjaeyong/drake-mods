@@ -8,7 +8,7 @@ const { parsePs, sample } = require('./sample.cjs');
 const { editTabs, editLayout, find } = require('./setup.cjs');
 
 async function unit() {
-  const { visible, agentRows, expandedRows, elapsed, measure, topProcesses } = await import('./metrics.js');
+  const { visible, activeTabRows, agentRows, expandedRows, elapsed, measure, topProcesses } = await import('./metrics.js');
   assert.equal(elapsed(1000,null),'—');
   assert.equal(elapsed(1000,2000),'—');
   assert.equal(elapsed(61000,1000),'01:00');
@@ -45,6 +45,41 @@ async function unit() {
   const cycle = agentRows(agents.slice(0,1),panes,[
     {address:'t1',parent:'t2',state:'live'},{address:'t2',parent:'t1',state:'live'}]);
   assert.equal(cycle.length,2);
+  // Every space can have an active tab. Names and tab indexes are not unique.
+  const spaces = [
+    {id:'s1',active:true,tabs:[{id:'a',active:true,name:'1'},{id:'b',active:false,name:'2'}]},
+    {id:'s2',active:false,tabs:[{id:'c',active:true,name:'1'}]}
+  ];
+  const scopedAgents = [
+    {...agents[0],space:'s1',tab:'a',status:'working'},
+    {...agents[1],space:'s2',tab:'c',status:'blocked',pinned:true},
+    {...agents[2],space:'s1',tab:'b',status:'blocked',pinned:true}
+  ];
+  const scopedPanes = [
+    {terminal:'t1',pane:'p',tab:'a',name:'Worker'},
+    {terminal:'t2',pane:'r',tab:'b',name:'Reviewer'},
+    {terminal:'mac/t1',pane:'q',tab:'c',name:'Worker'},
+    {terminal:'t5',pane:'x',tab:'b'}
+  ];
+  const scopedTerminals = [
+    {address:'t1'}, {address:'mac/t1'}, {address:'t2',parent:'t1'},
+    {address:'t3',parent:'t1'}, {address:'t4',parent:'t2'},
+    {address:'t5',parent:'t1'}, {address:'t6',parent:'t5'}
+  ].map(t=>({...t,state:'live'}));
+  const active = () => activeTabRows(spaces,scopedAgents,scopedPanes,scopedTerminals);
+  assert.deepEqual(active().map(r=>[r.address,r.depth,r.descendants]),[['t1',0,1],['t3',1,0]]);
+  assert.equal(active()[0].name,'Worker');
+  assert.equal(active().filter(r=>r.status==='blocked').length,0);
+  spaces[0].tabs[0].active=false;
+  assert.deepEqual(active(),[]);
+  spaces[0].tabs[1].active=true;
+  assert.deepEqual(active().map(r=>[r.address,r.depth]),[['t2',0],['t4',1]]);
+  spaces[0].active=false;
+  assert.deepEqual(active(),[]);
+  spaces[1].active=true;
+  assert.deepEqual(active().map(r=>r.address),['mac/t1']);
+  assert.deepEqual(activeTabRows(spaces,[],scopedPanes,scopedTerminals),[]);
+  console.log('Active space/tab switching, pinned agents and cross-tab helper isolation passed');
   const panel={id:'panel',children:[{id:'panel-body',active:'monitor'}]};
   assert.equal(visible(panel),true);
   panel.hidden=true;

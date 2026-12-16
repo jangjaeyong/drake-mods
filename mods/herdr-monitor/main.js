@@ -1,7 +1,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, panes, terminals, layout, theme, window, exec, run, checking } from "herdr";
-import { agentRows, expandedRows, elapsed, measure, topProcesses, visible } from "./metrics.js";
+import { spaces, agents, panes, terminals, layout, theme, window, exec, run, checking } from "herdr";
+import { activeTabRows, expandedRows, elapsed, measure, topProcesses, visible } from "./metrics.js";
 
 const statusText = { working: "작업 중", blocked: "확인 필요", done: "완료", idle: "대기", unknown: "미보고" };
 const text = (s,c,n=12) => div().text_color(c).text_size(n).child(String(s));
@@ -112,7 +112,7 @@ export default class Monitor extends View {
 
   render() {
     const now = Date.now(), t = theme(), stats = this.stats;
-    const rows = agentRows(agents(),panes(),terminals());
+    const rows = activeTabRows(spaces(),agents(),panes(),terminals());
     if (checking() && !rows.length) rows.push(
       {name:"Example",programName:"Agent",address:"t1",status:"working",since:now-5000,created:now-120000,depth:0,descendants:1},
       {name:"Helper",programName:"Agent",address:"t2",status:"idle",since:now-5000,created:now-10000,depth:1,descendants:0});
@@ -124,7 +124,7 @@ export default class Monitor extends View {
     const list = section().gap(3)
       .child(line().mb(4).child(heading("Agents")).child(text(rows.length,t.muted))
         .child(div().flex_1()).child(text(summary,blocked?t.blocked:t.muted,11.5)));
-    if (!rows.length) list.child(text("상태를 보고하는 에이전트가 없습니다.",t.muted));
+    if (!rows.length) list.child(text("현재 탭에 상태를 보고하는 에이전트가 없습니다.",t.muted));
     list.children(expandedRows(rows,this.folded).map(a => agentRow(t,a,now,this.folded)));
 
     const stale = this.failed || (stats && now-stats.time>15000);

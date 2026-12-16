@@ -6,6 +6,27 @@ export function elapsed(now, start) {
   return (hours ? hours + ":" : "") + pad(Math.floor(secs / 60) % 60) + ":" + pad(secs % 60);
 }
 
+export function activeTabRows(spaces, agents, panes, terminals) {
+  const space = spaces.find(s => s.active);
+  const tab = space?.tabs.find(t => t.active);
+  if (!space?.id || !tab?.id) return [];
+
+  // Filter before building the family tree. A helper with its own pane in
+  // another tab must not reappear through its parent's terminal address.
+  const outside = new Set();
+  for (const a of agents) {
+    if (a.space !== space.id || a.tab !== tab.id) outside.add(a.address);
+  }
+  for (const p of panes) {
+    if (p.terminal && p.tab !== tab.id) outside.add(p.terminal);
+  }
+  return agentRows(
+    agents.filter(a => !outside.has(a.address)),
+    panes.filter(p => p.tab === tab.id),
+    terminals.filter(t => !outside.has(t.address))
+  );
+}
+
 export function agentRows(agents, panes, terminals) {
   const byPane = new Map(panes.map(p => [p.pane, p]));
   const byAddress = new Map(terminals.map(t => [t.address, t]));
