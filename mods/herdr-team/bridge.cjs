@@ -52,8 +52,21 @@ function composer(hc,address,exact=false) {
   const {text,how,complete}=hc('read',address,'--lines','0');
   if(!complete || how!=='screen')return [];
   const lines=text.trimEnd().split(/\r?\n/);
+  if(exact){
+    // Codex 0.177 can draw the composer with background colors only. Core's
+    // text snapshot then has blank padding instead of box-drawing rules.
+    // Keep this shape separate from the Enter recovery path.
+    const i=lines.findLastIndex(line=>/^› /.test(line));
+    if(i>0 && !lines[i-1].trim()){
+      const footer=lines.findLastIndex((line,n)=>n>i+1 && lines[n-1]==='' &&
+        /^  \S.*(?: · | for shortcuts\b)/.test(line));
+      if(footer>i && lines.length-footer<=2)
+        return [lines[i].slice(2),...lines.slice(i+1,footer-1)];
+    }
+  }
   const rules=lines.map((line,i)=>/^\s*─{6,}\s*$/.test(line)?i:-1).filter(i=>i>=0);
   if(rules.length<2 || lines.length-rules.at(-1)>5)return [];
+  if(exact && lines.slice(rules.at(-1)+1).some(line=>/^\s*› /.test(line)))return [];
   const draft=lines.slice(rules.at(-2)+1,rules.at(-1));
   if(!/^\s*› /.test(draft[0]||''))return [];
   draft[0]=draft[0].replace(/^\s*› /,'');
@@ -66,17 +79,18 @@ function cleanColorReply(hc,me,row,t,joining=false) {
   if(row.ai!=='codex')return;
   const allowed=state=>['idle','done'].includes(state) || (joining && state==='working');
   if(!allowed(t.status.state))return;
-  const value=()=>composer(hc,row.address,true).join('\n');
-  const raw=value();
+  const value=()=>composer(hc,row.address,true);
+  const raw=value().join('\n');
   if(!/\]1[01];rgb:/i.test(raw))return;
   const stop='Codex 입력란에 색상 응답이 있습니다. 입력란을 확인하세요. 전송 안 함';
   check(oscPair.test(raw),stop);
   const now=peer(me,row,hc('get',row.address));
   check(now.labels['drake.pong']===me.labels['drake.ping'] && now.created_ms===t.created_ms &&
-    Number.isInteger(t.turn) && now.turn===t.turn && allowed(now.status.state) && value()===raw,stop);
+    Number.isInteger(t.turn) && now.turn===t.turn && allowed(now.status.state) && value().join('\n')===raw,stop);
   hc('keys',row.address,'ctrl+u');
   // A failed cleanup cannot be followed by an automatic submit.
-  check(!/\]1[01];rgb:/i.test(value()),stop);
+  const after=value();
+  check(after.length===1 && !/\]1[01];rgb:/i.test(after[0]),stop);
   return true;
 }
 function sameDraft(lines,me,message) {

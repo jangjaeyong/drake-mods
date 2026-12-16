@@ -53,7 +53,7 @@ function testEnter(){
 function testRGB(){
   const team='dt123456789',rule='─'.repeat(64);
   const pair=']10;rgb:d2d2/d4d4/d9d9\\]11;rgb:1717/1919/1d1d\\';
-  function simulate(input,mode='task'){
+  function simulate(input,mode='task',plain=false){
     const actions=[];
     let reads=0;
     function hc(op,address,arg){
@@ -66,7 +66,11 @@ function testRGB(){
       assert.equal(address,'t2');
       if(op==='read'){
         if(++reads===2 && mode==='edit')input+='draft';
-        return {complete:true,how:'screen',text:[pair,rule,'› '+input,rule,'footer'].join('\n')};
+        const screen=plain
+          ? ['› '+pair,'', '  History', '', '› '+input,'','  GPT-6.3-Astra high · project · GPT-6.3-Astra']
+          : [pair,rule,'› '+input,rule,'footer'];
+        if(mode==='queue')screen.push('  tab to queue message');
+        return {complete:mode!=='lost'||reads!==3,how:'screen',text:screen.join('\n')};
       }
       if(op==='keys'){
         actions.push(arg);
@@ -74,7 +78,7 @@ function testRGB(){
       }else if(op==='send'){actions.push(op);return {started:true};}
       else assert.fail(op);
     }
-    if(mode==='join')assert.equal(run(hc,'t2',[team,'join','worker']).color,'cleared');
+    if(mode==='join'||mode==='queue')assert.equal(run(hc,'t2',[team,'join','worker']).color,'cleared');
     else {
       const send=()=>run(hc,'t1',[team,'task','worker','W1','작업']);
       if(mode==='task')assert.equal(send().started,true);
@@ -83,6 +87,13 @@ function testRGB(){
     return actions;
   }
   assert.deepEqual(simulate(pair,'join'),['ctrl+u']);
+  assert.deepEqual(simulate(pair,'join',true),['ctrl+u']);
+  assert.deepEqual(simulate(pair,'queue',true),['ctrl+u']);
+  assert.deepEqual(simulate(pair,'lost',true),['ctrl+u']);
+  assert.deepEqual(simulate(pair,'task',true),['ctrl+u','send']);
+  assert.deepEqual(simulate(pair+' draft','mixed',true),[]);
+  assert.deepEqual(simulate(pair+'\n  draft','mixed',true),[]);
+  assert.deepEqual(simulate('Ask Codex to do anything','task',true),['send']);
   assert.deepEqual(simulate(pair),['ctrl+u','send']);
   assert.deepEqual(simulate(pair,'stuck'),['ctrl+u']);
   for(const mode of ['blocked','changed','edit'])assert.deepEqual(simulate(pair,mode),[]);
