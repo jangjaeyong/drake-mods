@@ -189,6 +189,20 @@ async function test(){
   const {defaults,assign,preset,serialize,context,argv,launch,sendable}=model;
   const known=Object.keys(model.providers).map(key=>({key,run:[key==='antigravity'?'agy':key],installed:true}));
   const slots=defaults();
+  const scout=slots.find(s=>s.role==='scout');
+  assert.match(model.roles.scout.rule,/인터넷/);
+  assert.match(model.prompt(slots[0]),/인터넷 검색.*스카우터.*원문 링크/);
+  for(const {key} of known){
+    const slot={...scout};
+    model.switchAI(slot,key);
+    const guide=model.channel(slot,'dt123456789','bridge');
+    const instruction=argv(slot,known,guide).at(-1);
+    assert.equal(instruction,model.prompt(slot,guide));
+    assert.match(instruction,/인터넷 검색.*공식 문서.*원문 URL.*join scout/);
+    assert.match(instruction,/읽기 전용.*공개 정보만.*검색이 불가능하면.*외부 쓰기·비밀 전송/);
+    assert.doesNotMatch(instruction,/외부 호출 없이/);
+  }
+  console.log('PASS scout web research and source reporting across CLI providers');
   const folder='한글 project';
   const space={id:'space',active:true,tabs:[{id:'tab',active:true}]};
   const panes=['claude','claude','codex','shell'].map((key,i)=>({pane:'p'+i,tab:'tab',terminal:'t'+i,cwd:folder,
